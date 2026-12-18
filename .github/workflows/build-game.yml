@@ -42,9 +42,14 @@ jobs:
           haxe compile.hxml
           cd ../../../../..
 
-      - name: Rebuild Lime C++ binaries
+      - name: Copy prebuilt lime.ndll
         run: |
-          haxelib run lime rebuild windows -release
+          mkdir -p temp_haxelib
+          haxelib --never newrepo temp_haxelib
+          haxelib --never install lime --quiet
+          mkdir -p .haxelib/lime/git/ndll/Windows64
+          cp -r temp_haxelib/lime/*/ndll/Windows64/* .haxelib/lime/git/ndll/Windows64/
+          rm -rf temp_haxelib
 
       - name: Populate .env
         run: |
