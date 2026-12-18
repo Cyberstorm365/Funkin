@@ -1,4 +1,4 @@
-name: Build Game
+name: Build Game (Windows)
 
 on:
   workflow_dispatch:
@@ -13,21 +13,8 @@ on:
         default: true
 
 jobs:
-  build-game:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: windows
-            runs-on: windows-latest
-          - target: macos
-            runs-on: macos-latest
-          - target: linux
-            runs-on: ubuntu-latest
-          # - target: html5
-          #   runs-on: ubuntu-latest
-
-    runs-on: ${{ matrix.runs-on }}
+  build-windows:
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash
@@ -44,12 +31,6 @@ jobs:
         with:
           submodules: 'recursive'
 
-      - name: Install Linux dependencies
-        if: ${{ matrix.target == 'linux' }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dev libglu1-mesa-dev g++ g++-multilib gcc-multilib libasound2-dev libx11-dev libxext-dev libxi-dev libxrandr-dev libxinerama-dev
-
       - name: Setup build environment
         uses: ./.github/actions/setup-haxe
         with:
@@ -61,25 +42,22 @@ jobs:
           haxe compile.hxml
           cd ../../../../..
 
+      - name: Rebuild Lime C++ binaries
+        run: |
+          haxelib run lime rebuild windows -release
+
       - name: Populate .env
         run: |
           touch .env
 
       - name: Build game (Windows)
-        if: ${{ matrix.target == 'windows' }}
         run: |
           haxelib run lime build windows -v -release $BUILD_DEFINES
-        timeout-minutes: 120
-
-      - name: Build game (Unix)
-        if: ${{ matrix.target != 'windows' }}
-        run: |
-          haxelib run lime build ${{ matrix.target }} -v -release --times $BUILD_DEFINES
         timeout-minutes: 120
 
       - name: Save build artifact to GitHub Actions
         if: ${{ github.event.inputs.save-artifact != false }}
         uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.target }}
-          path: export/release/${{ matrix.target }}/bin/
+          name: build-windows
+          path: export/release/windows/bin/
